@@ -241,6 +241,8 @@ bdi { font-family: var(--ff-body); font-weight: 500; letter-spacing: 0.02em; }
       </div>
       <a class="btn primary" id="rsvpSend" href="#" target="_blank" rel="noopener" aria-disabled="true">إرسال التأكيد عبر واتساب</a>
       <p class="note" id="rsvpNote"></p>
+      <button class="btn" id="remindBtn" type="button" style="margin-top:14px">أضف الموعد وتذكيرًا قبله بيوم في تقويمي</button>
+      <p class="note" id="remindNote">يُضاف الحفل في تقويم هاتفك، وينبّهك يوم ٢٣ ديسمبر.</p>
     </section>
 
     <section class="qr">
@@ -259,7 +261,7 @@ bdi { font-family: var(--ff-body); font-weight: 500; letter-spacing: 0.02em; }
               اتركه null لو الموعد لسه غير محدد.
    whatsapp:  رقم واتساب العيادة بالصيغة الدولية بدون + أو أصفار، مثال "201001234567". */
 var CONFIG = {
-  eventDate: "2026-12-17T17:30:00+02:00",
+  eventDate: "2026-12-24T17:30:00+02:00",
   whatsapp: "201205755430"
 };
 
@@ -332,6 +334,39 @@ var CONFIG = {
   $("guestName").addEventListener("input", refresh);
   $("guestCount").addEventListener("change", refresh);
   refresh();
+
+  /* تذكير في تقويم الهاتف: الحفل يوم ٢٤ وتنبيه قبله بيوم (٢٣) */
+  var remind = $("remindBtn");
+  if (remind && CONFIG.eventDate) {
+    remind.addEventListener("click", function () {
+      var start = new Date(CONFIG.eventDate);
+      var end = new Date(start.getTime() + 3 * 3600 * 1000);
+      function f(d) { return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+      var ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Novalign//Invitation//AR", "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT",
+        "UID:novalign-opening-" + start.getTime() + "@invitation",
+        "DTSTAMP:" + f(new Date()),
+        "DTSTART:" + f(start), "DTEND:" + f(end),
+        "SUMMARY:افتتاح عيادة الدكتور زياد محمد الغيطاني",
+        "DESCRIPTION:يسعدنا حضوركم حفل افتتاح عيادة الدكتور زياد محمد الغيطاني.",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:غدًا افتتاح عيادة الدكتور زياد محمد الغيطاني", "TRIGGER:-P1D", "END:VALARM",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:افتتاح عيادة الدكتور زياد بعد ساعتين", "TRIGGER:-PT2H", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR"
+      ].join("\r\n");
+      try {
+        var blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "novalign-opening.ics";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        $("remindNote").textContent = "افتح الملف الذي نزل ليُضاف الموعد إلى تقويمك.";
+      } catch (e) {
+        $("remindNote").textContent = "تعذّرت الإضافة، يرجى تسجيل الموعد يدويًا في تقويمك.";
+      }
+    });
+  }
 })();
 
 /* غبار ذهبي هادئ في الخلفية */
